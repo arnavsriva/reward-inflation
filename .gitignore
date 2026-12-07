@@ -1,0 +1,56 @@
+# --- Private planning material: never committed (DECISIONS.md D-070) ---
+.context/
+# CLAUDE.md and .claude/ are excluded locally through .git/info/exclude, on purpose
+# not here.
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# --- Tooling caches and reports ---
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# --- Data, run outputs and model weights: never in git (CONTRIBUTING.md, rule 7) ---
+data/
+runs/
+outputs/
+checkpoints/
+wandb/
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+*.bin
+*.gguf
+*.onnx
+*.parquet
+*.arrow
+*.npz
+*.tar
+*.tar.gz
+*.zip
+
+# --- Editors and OS ---
+.idea/
+.vscode/
+*.swp
+.DS_Store

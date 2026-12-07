@@ -1,0 +1,10 @@
+grader-audit
+Copyright 2026 Arnav Srivastava
+
+This product includes software developed as part of the reward-inflation
+research project (https://github.com/arnavsriva/reward-inflation).
+
+Released task sets and traces are not covered by this notice. They carry
+their own attribution and license notices (CC BY 4.0 for SWE-rebench task
+metadata, plus each source repository's own license), as described in
+DECISIONS.md (D-034).
