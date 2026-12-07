@@ -1,0 +1,28 @@
+name: Experiment or task
+description: A unit of research or engineering work.
+labels: [task]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What this produces, and which hypothesis or component it serves.
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: The observable condition that ends this task.
+    validations:
+      required: true
+  - type: input
+    id: decisions
+    attributes:
+      label: Related decisions
+      description: DECISIONS.md entries this depends on or will record, e.g. D-037.
+  - type: input
+    id: gate
+    attributes:
+      label: Gate
+      description: Which gate this is needed for (Gate 1, Gate 2, Launch), if any.

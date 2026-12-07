@@ -1,0 +1,92 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "grader-audit"
+version = "0.0.0"
+description = "Measure when a training reward stops tracking real quality, and catch it without ground truth."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Arnav Srivastava" }]
+keywords = ["reinforcement-learning", "reward-hacking", "evaluation", "post-training", "grader"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+# The core install stays dependency-free. Heavier stacks live in extras (DECISIONS.md D-056).
+dependencies = []
+
+[project.optional-dependencies]
+# Filled in when the trainer (D-038) and model (D-037) decisions are made.
+train = []
+# Filled in when the serving layer is built.
+serve = []
+# Filled in when the GitHub App is built.
+app = []
+dev = [
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.6",
+]
+
+[project.urls]
+Repository = "https://github.com/arnavsriva/reward-inflation"
+Issues = "https://github.com/arnavsriva/reward-inflation/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/grader_audit"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/grader_audit", "tests", "README.md", "LICENSE", "NOTICE"]
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF", "PT", "D"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["grader_audit"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src"]
+mypy_path = "src"
+warn_unreachable = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+xfail_strict = true
+
+# ---------------------------------------------------------------- coverage
+# Tier thresholds are enforced per tier in the Makefile (DECISIONS.md D-064).
+[tool.coverage.run]
+branch = true
+source_pkgs = ["grader_audit"]
+
+[tool.coverage.report]
+show_missing = true
+exclude_also = ["if TYPE_CHECKING:"]
