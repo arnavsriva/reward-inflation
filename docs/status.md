@@ -35,8 +35,8 @@ See [D-051](../DECISIONS.md#d-051).
 
 | ID | Decision | Decide by |
 |---|---|---|
-| [D-045](../DECISIONS.md#d-045) | Which two repos to replay | 2026-12-07 |
 | [D-050](../DECISIONS.md#d-050) | Source of the controlled tasks | 2026-12-07 |
+| [D-045](../DECISIONS.md#d-045) | Which two repos to replay | 2026-12-10 |
 | [D-038](../DECISIONS.md#d-038) | Which maintained trainer | 2026-12-18 |
 | [D-039](../DECISIONS.md#d-039) | Which published result to reproduce | 2026-12-18 |
 | [D-037](../DECISIONS.md#d-037) | Which model of about 8B | 2026-12-20 |
