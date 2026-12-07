@@ -1,0 +1,32 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce
+      description: Commands, config and the smallest input that shows the problem.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version, commit SHA, and `uv --version`.
+    validations:
+      required: true
+  - type: checkboxes
+    id: reward-path
+    attributes:
+      label: Reward-path impact
+      options:
+        - label: This bug could let oracle, hidden or canary data reach the prompt or the reward. (If so, consider reporting it privately; see SECURITY.md.)

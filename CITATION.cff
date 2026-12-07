@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "reward-inflation: measuring and catching reward inflation in post-training"
+abstract: >-
+  Measures when a training reward stops tracking real quality, by varying grader
+  quality during RL on short code repairs. Also provides a grader-audit library
+  (probe check and canary monitor) to predict and catch reward inflation without
+  ground truth.
+authors:
+  - family-names: Srivastava
+    given-names: Arnav
+repository-code: "https://github.com/arnavsriva/reward-inflation"
+license: Apache-2.0
+version: 0.0.0
+keywords:
+  - reinforcement learning
+  - reward hacking
+  - evaluation
+  - post-training
