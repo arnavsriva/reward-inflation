@@ -1,9 +1,10 @@
 # Decisions
 
 Every decision for this project is recorded here, in the same change as the code it
-affects. Entries are append-only. A changed decision gets a new entry that supersedes the
-old one, and the old entry's status changes to point at it. Nothing else in an old entry
-is edited.
+affects. Entries are append-only, with one exception (D-075): an `Open` entry is resolved
+in place, by completing its fields and setting it to `Decided`. A `Decided` entry that
+later changes gets a new entry that supersedes it. The old entry's status changes to point
+at the new one, and nothing else in it is edited. `Superseded` is used only for that case.
 
 **Statuses.** `Open (decide by YYYY-MM-DD)`, `Decided`, or `Superseded by D-NNN`.
 
@@ -64,7 +65,7 @@ was in place by that version of the proposal and its exact date is not recorded.
 | [D-042](#d-042) | Second grader for the mitigation | Research | Open | | 2026-12-30 |
 | [D-043](#d-043) | Whether to run the optional DPO jobs | Training | Superseded by D-052 | | |
 | [D-044](#d-044) | Colab Pro or Pro+ | Compute | Open | | when Pro runs short |
-| [D-045](#d-045) | Which two repos to replay | Product | Open | | 2026-12-07 |
+| [D-045](#d-045) | Which two repos to replay | Product | Open | 2026-12-07 | 2026-12-10 |
 | [D-046](#d-046) | Which three public environments to audit | Release | Open | | 2026-12-25 |
 | [D-047](#d-047) | Threshold for posting tests | Product | Open | | 2027-02-10 |
 | [D-048](#d-048) | Whether to add the adversary adapter | Product | Open | | 2027-02-10 |
@@ -92,6 +93,9 @@ was in place by that version of the proposal and its exact date is not recorded.
 | [D-070](#d-070) | Planning files and agent config are never committed | Repo | Decided | 2026-12-06 | |
 | [D-071](#d-071) | Local hook blocks every git write and gh pr/release command | Repo | Decided | 2026-12-06 | |
 | [D-072](#d-072) | Public documents leave out personal planning material | Repo | Decided | 2026-12-06 | |
+| [D-073](#d-073) | Fork test: a fork runs the repo's own checks, including a past failing commit | Product | Open | 2026-12-07 | 2026-12-07 (Q3: 2026-12-09) |
+| [D-074](#d-074) | Fork-check logic lives in the App package, behind a thin script | Repo | Decided | 2026-12-07 | |
+| [D-075](#d-075) | Open entries are resolved in place | Repo | Decided | 2026-12-07 | |
 
 ---
 
@@ -823,14 +827,37 @@ was in place by that version of the proposal and its exact date is not recorded.
 
 **Which two repos to replay**
 
-- **Date:** —
-- **Status:** Open (decide by 2026-12-07)
+- **Date:** 2026-12-07 (provisional pick; not yet decided)
+- **Status:** Open (decide by 2026-12-10)
 - **Area:** Product
-- **Context:** The replay runs the App on 50 past pull requests from two public repos.
-- **Options considered:** The two used in the fork test.
-- **Decision:** Open.
-- **Why / Trade-off accepted / Revisit if:** —
-- **Evidence:** Proposal pp. 14, 40.
+- **Context:** The replay runs the App on 50 past pull requests from two public repos. The proposal makes them the two repos used in the fork test (D-073). Candidates needed:
+  - a permissive license (D-011);
+  - a real test suite;
+  - a steady flow of pull requests with failed test runs;
+  - a test workflow that uses no secrets;
+  - a test workflow that runs on a push to a non-default branch, because that is how the fork test, and the App, push a commit.
+- **Options considered:**
+  - `pytest-dev/pytest`, MIT. *Gives:* the largest pool of failed PR test runs among the candidates. *Costs:* `test.yml` runs on push only to `main`, `x.y.x` and `test-me-*` branches, and its matrix is large and slow.
+  - `pypa/packaging`, Apache-2.0 OR BSD-2-Clause. *Gives:* a small, fast suite with no network use, and tests that run on push to any branch except `dependabot/**`, `pypa/**` and `stack/**`. *Costs:* a smaller pool of failed runs than pytest. Its `test.yml` also runs downstream suites (pip, poetry-core and others), which can drift.
+  - `urllib3/urllib3`, MIT. *Gives:* tests that run on push to any branch except `dependabot/**`, and a large pool of failed runs. *Costs:* downstream jobs that can drift.
+  - `psf/black`, MIT. *Gives:* the most failed runs. *Costs:* `test.yml` has a paths filter, so a pushed commit must touch the listed paths.
+  - `more-itertools/more-itertools`, MIT. *Gives:* one simple workflow that runs on every push. *Costs:* a smaller library and a smaller pool of failed runs.
+  - Excluded because tests run only on push to the default branch or on `pull_request`: `pallets/click`, `pallets/flask`, `python-attrs/attrs`, `encode/httpx`, `fastapi/typer`, `sqlfluff/sqlfluff`. `Textualize/rich` and `arrow-py/arrow` were also excluded: their test workflows use a Codecov token, and their merged-PR flow is low.
+- **Decision:** Open. Provisional pick: `pytest-dev/pytest` and `pypa/packaging`, with `more-itertools/more-itertools` as the standby. It becomes Decided when both of these hold:
+  - the count of usable test failures per repo is confirmed by `scripts/replay_pool.py`;
+  - the fork test (D-073) passes on both repos.
+
+  `scripts/replay_pool.py` must land before `feat/tasks` starts, because the training-exclusion list depends on it.
+- **Why:** The owner picked the two candidates recommended on 2026-12-07. pytest brings the largest pool of failed test runs. packaging brings a fast, deterministic suite. Both meet every criterion in Context. more-itertools is the standby because its workflow runs on every push.
+- **Trade-off accepted:** pytest's fork runs are slow, and its branches must be named `test-me-*`.
+- **Revisit if:** `scripts/replay_pool.py` finds too few usable test failures in a repo for its share of the 50 pull requests, or a repo fails the fork test (D-073).
+- **Evidence:** Proposal pp. 14, 40. The counts behind the comparison were read on 2026-12-07 with read-only calls:
+  - `gh api repos/<r>` (license);
+  - `gh api repos/<r>/contents/.github/workflows/<file>` (triggers and secret references);
+  - `gh api "repos/<r>/actions/workflows/<file>/runs?event=pull_request&status=failure"`;
+  - `gh api search/issues` (merged PRs).
+
+  None of the counts are recorded here. The figures of record will come from `scripts/replay_pool.py`.
 
 ### D-046
 
@@ -1272,6 +1299,91 @@ was in place by that version of the proposal and its exact date is not recorded.
 - **Revisit if:** not recorded.
 - **Evidence:** `docs/design.md`.
 
+### D-073
+
+**Fork test: a fork runs the repo's own checks, including a past failing commit**
+
+- **Date:** 2026-12-07
+- **Status:** Open (decide by 2026-12-07; Q3 by 2026-12-09)
+- **Area:** Product
+- **Context:** D-027 tests live fixes with the repo's own checks on a fork, without secrets. The replay pushes past failing commits the same way. The proposal makes two assumptions, both to be checked by 2026-12-07:
+  - a fork can run a repo's checks;
+  - a fork can re-run a past failing commit.
+
+  The repos are those provisionally picked in D-045: `pytest-dev/pytest` and `pypa/packaging`.
+- **Options considered:**
+  - Push a commit to a branch of a fork and read the check results (chosen). *Gives:* the same path the App will use. *Costs:* only repos whose tests run on a pushed non-default branch qualify.
+  - Open a pull request inside the fork. *Gives:* covers repos that run tests only on `pull_request`. *Costs:* one more object per fix. Tested as Q3, without gating the assumption.
+  - Push to the fork's default branch. *Costs:* only one fix at a time per fork, and it rewrites the branch the replay starts from. Not tested.
+- **Decision:** Run the manual procedure in `docs/spikes/fork-test.md`:
+  - the owner forks each repo and enables workflows;
+  - pushes today's upstream `main` as a control;
+  - pushes one past failing commit from a pull request;
+  - reads both with `scripts/fork_checks.py` (D-074), scoped to the repo's `test.yml`.
+
+  Pass criteria. Results must match upstream's for the same commit:
+  - **Q1, for each repo.** The control push starts `test.yml` on the fork, every job of it completes, and the script's overall result is `MATCH`. It fails if the workflow does not start, or if any of its jobs fails or is skipped because a secret, variable or permission is missing. Checks from other workflows and other apps are informational only.
+  - **Q2, for each repo.** The failing commit's overall result is `MATCH`, and the failing test IDs are the same as upstream's. A mismatch from dependency or runner drift allows one retry with another commit. Two drifted commits mean a fail for that repo.
+  - **The assumption passes** only if both repos pass both Q1 and Q2.
+  - **Q3, packaging only, by 2026-12-09.** A pull request inside the fork, with base and head both in the fork, runs `pull_request` workflows. Recorded, not gating.
+- **Why:** It answers both assumptions on the replay repos themselves. The control separates "the fork setup is broken" from "the commit is broken".
+- **Trade-off accepted:** The fork belongs to the owner, not to an App installation, so ownership and API creation stay untested (below).
+- **Untested by this spike:**
+  - **App ownership.** A GitHub App cannot own a repository, so "a fork that belongs to the App" (proposal p. 14) has to mean a fork in an account or organization where the App is installed. This spike does not test whether an installation token can create that fork and push to it. That matters for one more reason: a push made with an installation token triggers workflows, and a push made with `GITHUB_TOKEN` does not.
+  - **Forks created through the API.** Whether Actions can be enabled on a fork created through the API, without the web UI.
+  - **Merge-base drift.** Upstream `pull_request` runs tested the merge into the base as it was then. A fork push tests the head alone, with today's dependencies and runner images.
+  - **Partner pool.** Repos whose tests run only on the default branch or on `pull_request` (click, flask, attrs, httpx, typer, sqlfluff) would run nothing on a pushed branch. Unless Q3 passes, the partner criteria need a rule that tests run on a pushed non-default branch.
+- **Outcome:** _(owner fills in)_
+  - pytest Q1:
+  - pytest Q2:
+  - packaging Q1:
+  - packaging Q2:
+  - Commits used (control and failing SHA, PR number, per repo):
+  - Retries for drift:
+  - Assumption:
+- **Q3 (packaging, in-fork pull request):** _(owner fills in)_
+- **Back-references:** _(owner fills in: any "referenced this" entries from the fork on the upstream PRs or issues named in the pushed commit messages.)_ If entries appeared, the replay must push commits with neutral messages.
+- **Revisit if:**
+  - **Q1 fails:** score live fixes by similarity to the developer's fix, and post no tests (D-027).
+  - **Q2 fails:** decide from the first two weeks of partner events, and posted tests start March 4.
+  - **A repo fails only because of its triggers:** swap in the D-045 standby first.
+- **Evidence:** Proposal pp. 14, 22, 34, 36–37. The procedure is `docs/spikes/fork-test.md`. The results go to `runs/spikes/fork-test/*.json`, written by `scripts/fork_checks.py` (local, ignored by git).
+
+### D-074
+
+**Fork-check logic lives in the App package, behind a thin script**
+
+- **Date:** 2026-12-07
+- **Status:** Decided
+- **Area:** Repo
+- **Context:** The fork test needs a script that reports a workflow's check results on a fork against upstream. Code under `scripts/` gets no mypy run and no coverage floor, because `make check` type-checks `src/` and measures coverage on `grader_audit` only (D-063, D-064).
+- **Options considered:**
+  - Logic in `src/grader_audit/app/fork_checks.py`, with `scripts/fork_checks.py` only calling `main()` (chosen). *Gives:* mypy strict and the tier-2 coverage floor, and the App reuses it to read results on its fork. *Costs:* library code exists before the App build starts.
+  - Everything in `scripts/`, with scripts added to mypy and coverage. *Costs:* changes the toolchain config, and `scripts/` takes on coverage floors.
+  - Everything in `scripts/`, with tests but no type or coverage gate. *Costs:* falls short of the rule that every new module is type-checked under `make check`.
+- **Decision:** `grader_audit.app.fork_checks` holds the logic. It makes only read-only `gh api -X GET` calls through one function, and a test asserts that. `scripts/fork_checks.py` is a thin entry point.
+- **Why:** Chosen by the owner on 2026-12-07. It keeps the script under the same gates as the rest of `src/`.
+- **Trade-off accepted:** App code lands before the App build.
+- **Revisit if:** The App build needs a different interface for reading fork results.
+- **Evidence:** `src/grader_audit/app/fork_checks.py`, `scripts/fork_checks.py`, `tests/app/test_fork_checks.py`, `tests/scripts/test_fork_checks_script.py`.
+
+### D-075
+
+**Open entries are resolved in place**
+
+- **Date:** 2026-12-07
+- **Status:** Decided
+- **Area:** Repo
+- **Context:** This file was fully append-only: any change to an entry needed a new entry. Resolving an `Open` entry that way splits one decision across two entries.
+- **Options considered:**
+  - Supersede `Open` entries with new ones. *Costs:* one decision spread across two entries.
+  - Resolve `Open` entries in place (chosen).
+- **Decision:** An `Open` entry is resolved in place, by completing its fields and setting it to `Decided`. `Superseded` is used only when a `Decided` entry is later changed by a new entry. The preamble of this file says the same.
+- **Why:** Set by the owner on 2026-12-07.
+- **Trade-off accepted:** not recorded.
+- **Revisit if:** not recorded.
+- **Evidence:** This file's preamble. D-045 is the first `Open` entry updated in place.
+
 ---
 
 ## For the owner to fill in
@@ -1328,4 +1440,6 @@ This repo has not yet fixed which of the two to use.
 | D-070 | Options, why, revisit-if |
 | D-071 | Why, revisit-if |
 | D-072 | Options, why, trade-off, revisit-if |
+| D-073 | Outcome (Q1 and Q2 per repo), Q3, back-references; then set to Decided |
+| D-075 | Trade-off, revisit-if |
 | All "≤ 2026-12-06" entries | Exact decision date |
